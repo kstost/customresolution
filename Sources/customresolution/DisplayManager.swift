@@ -169,7 +169,7 @@ final class DisplayManager {
         // 맨 처음 맥에서 동작을 확인한 최대 크기(5120×2880)를 기본값으로 쓴다.
         let maxWidth = modes.map(\.width).max() ?? 0
         let maxHeight = modes.map(\.height).max() ?? 0
-        guard let virtual = CRVirtualDisplay(name: "Custom Resolution",
+        guard let virtual = CRVirtualDisplay(name: "customresolution",
                                              serialNumber: 1,
                                              maxPixelsWide: max(maxWidth, 5120),
                                              maxPixelsHigh: max(maxHeight, 2880),
@@ -211,7 +211,7 @@ final class DisplayManager {
         try await Task.sleep(nanoseconds: 500_000_000)
         guard virtualDisplay === virtual,
               CGDisplayMirrorsDisplay(builtIn) != virtual.displayID else { return }
-        NSLog("CustomResolution: 미러링이 풀려 있어 다시 설정합니다")
+        NSLog("customresolution: 미러링이 풀려 있어 다시 설정합니다")
         try configure { config in
             CGConfigureDisplayMirrorOfDisplay(config, builtIn, virtual.displayID)
         }
@@ -227,7 +227,7 @@ final class DisplayManager {
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         let diagnostics = diagnose(displayID, resolution: resolution, switchingOnly: switchingOnly)
-        NSLog("CustomResolution 모드 없음:\n%@", diagnostics as NSString)
+        NSLog("customresolution 모드 없음:\n%@", diagnostics as NSString)
         throw DisplayError.modeNotFound(resolution, diagnostics: diagnostics)
     }
 

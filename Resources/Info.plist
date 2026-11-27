@@ -5,15 +5,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>ko</string>
     <key>CFBundleExecutable</key>
-    <string>CustomResolution</string>
+    <string>customresolution</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.example.customresolution</string>
     <key>CFBundleName</key>
-    <string>CustomResolution</string>
+    <string>customresolution</string>
     <key>CFBundleDisplayName</key>
-    <string>Custom Resolution</string>
+    <string>customresolution</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -26,5 +26,7 @@
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 contentsmake. MIT License.</string>
 </dict>
 </plist>

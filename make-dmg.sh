@@ -1,11 +1,11 @@
 #!/bin/bash
 # 맥에서 실행: bash make-dmg.sh
-# 결과물: build/CustomResolution-<버전>.dmg
+# 결과물: build/customresolution-<버전>.dmg
 # DMG를 열면 앱과 "Applications" 바로가기가 보이고, 앱을 끌어다 놓으면 설치된다.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP_NAME="CustomResolution"
+APP_NAME="customresolution"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
 APP="build/$APP_NAME.app"
 DMG="build/$APP_NAME-$VERSION.dmg"
@@ -20,7 +20,7 @@ mkdir -p "$STAGING"
 ditto "$APP" "$STAGING/$APP_NAME.app"
 ln -s /Applications "$STAGING/Applications"
 
-hdiutil create -volname "Custom Resolution" -srcfolder "$STAGING" -ov -format UDZO "$DMG"
+hdiutil create -volname "customresolution" -srcfolder "$STAGING" -ov -format UDZO "$DMG"
 rm -rf "$STAGING"
 
 echo ""

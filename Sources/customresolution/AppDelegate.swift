@@ -170,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if service.status == .requiresApproval {
             showMessage("시스템 설정에서 허용이 필요합니다",
-                        info: "시스템 설정 > 일반 > 로그인 항목에서 CustomResolution을 켜 주세요.")
+                        info: "시스템 설정 > 일반 > 로그인 항목에서 customresolution을 켜 주세요.")
             SMAppService.openSystemSettingsLoginItems()
         }
     }

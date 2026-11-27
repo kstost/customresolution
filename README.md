@@ -1,4 +1,4 @@
-# Custom Resolution
+# customresolution
 
 맥북 화면을 16:9로 바꾸고 해상도를 고를 수 있는 메뉴 막대 앱.
 
@@ -20,8 +20,8 @@
 
 ```bash
 bash build-app.sh install          # 빌드 후 /Applications 에 설치
-open /Applications/CustomResolution.app
-bash make-dmg.sh                   # 배포용 build/CustomResolution-<버전>.dmg
+open /Applications/customresolution.app
+bash make-dmg.sh                   # 배포용 build/customresolution-<버전>.dmg
 ```
 
 배포 시 참고: 임시(ad-hoc) 서명이라 받은 사람은 처음 열 때 보안 경고를 한 번 넘겨야 한다.
@@ -51,7 +51,7 @@ Apple Silicon(arm64) 전용 빌드다.
 
 ```
 Sources/VirtualDisplayBridge/   비공개 API를 감싼 Objective-C 코드
-Sources/CustomResolution/
+Sources/customresolution/
   App.swift             앱 시작점
   AppDelegate.swift     메뉴 막대 UI
   DisplayManager.swift  가상 디스플레이 생성, 미러링, 되돌리기
@@ -63,3 +63,7 @@ tools/make_icon.py      icon.png → AppIcon.png / AppIcon.icns (python3, Pillow
 build-app.sh            .app 만들기 (install: /Applications에 설치)
 make-dmg.sh             설치용 DMG 만들기
 ```
+
+## 라이선스
+
+[MIT](LICENSE)

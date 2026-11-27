@@ -1,12 +1,12 @@
 #!/bin/bash
-# 맥에서 실행: bash build-app.sh            → build/CustomResolution.app
+# 맥에서 실행: bash build-app.sh            → build/customresolution.app
 #             bash build-app.sh install    → 위 결과물을 /Applications 에도 설치
 # 로그인 시 자동 실행은 /Applications 에 설치한 앱에서 켜는 것이 안전하다
 # (build 폴더의 앱은 빌드할 때마다 지우고 새로 만들기 때문).
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP_NAME="CustomResolution"
+APP_NAME="customresolution"
 APP="build/$APP_NAME.app"
 
 swift build -c release
