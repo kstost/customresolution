@@ -25,23 +25,64 @@ open /Applications/customresolution.app
 bash make-dmg.sh                   # 배포용 build/customresolution-<버전>.dmg
 ```
 
-배포 시 참고: 임시(ad-hoc) 서명이라 받은 사람은 처음 열 때 보안 경고를 한 번 넘겨야 한다.
-경고 없이 배포하려면 Apple 개발자 계정의 Developer ID 서명과 공증(notarization)이 필요하다.
 Apple Silicon(arm64) 전용 빌드다.
 
-## 배포
+## 커밋·푸시·배포
 
-버전 태그를 푸시하면 GitHub Actions(`.github/workflows/release.yml`)가 macOS에서 DMG를 만들어 Releases에 올린다.
+맥 터미널에서 프로젝트 폴더로 이동한 뒤 실행한다.
 
-1. `Resources/Info.plist`의 `CFBundleShortVersionString`을 새 버전으로 바꾸고 커밋·푸시한다.
-2. 같은 버전으로 태그를 만들어 푸시한다.
+### 커밋
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
+git status                       # 바뀐 파일 확인
+git add -A                       # 바뀐 파일 전부 담기 (build/ 등은 .gitignore로 빠진다)
+git commit -m "바뀐 내용 요약"
 ```
 
-태그와 Info.plist 버전이 다르면(예: 태그 v0.2.0, Info.plist 0.1.0) 올리지 않고 멈춘다.
-같은 태그로 다시 실행하면 그 릴리스의 DMG를 새로 만든 것으로 바꾼다.
+### 푸시
+
+```bash
+git push origin main
+```
+
+- 저장소에 쓰기 권한이 있는 GitHub 계정으로 로그인돼 있어야 한다. 비밀번호로는 푸시할 수 없으니, 로그인을 물으면 `gh auth login`으로 로그인한다.
+- GitHub 쪽에 내 컴퓨터에 없는 커밋이 있어서 거부되면, `git pull --rebase origin main`으로 받아 합친 뒤 다시 푸시한다.
+
+### 새 버전 배포 (DMG를 Releases에 올리기)
+
+버전 태그를 푸시하면 GitHub Actions(`.github/workflows/release.yml`)가 macOS에서 DMG를 만들어 Releases에 올린다.
+예: 0.2.0을 배포할 때
+
+```bash
+# 1. 앱 버전 올리기 (Resources/Info.plist의 CFBundleShortVersionString)
+/usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 0.2.0' Resources/Info.plist
+
+# 2. 커밋하고 푸시
+git add -A && git commit -m "0.2.0" && git push origin main
+
+# 3. 같은 버전으로 태그를 만들어 푸시 → DMG 만들기와 업로드가 시작된다
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+몇 분 뒤 GitHub 저장소의 **Actions** 탭에서 결과를 확인하고, **Releases**에서 `customresolution-0.2.0.dmg`를 확인한다.
+
+- 태그와 Info.plist 버전이 다르면(예: 태그 v0.2.0, Info.plist 0.1.0) 올리지 않고 멈춘다.
+- 같은 버전의 DMG를 다시 만들려면 Actions 탭에서 그 실행을 열고 **Re-run all jobs**를 누른다. 릴리스의 DMG가 새로 만든 것으로 바뀐다.
+
+### 받은 사람에게 뜨는 보안 경고
+
+지금 DMG의 앱은 임시(ad-hoc) 서명만 되어 있고 Apple 공증을 받지 않았다.
+그래서 내려받은 사람이 처음 열면 "customresolution"이(가) 열리지 않음 / "Not Opened"
+("Apple에서 악성 코드가 없음을 확인할 수 없습니다") 창이 뜨고 실행이 막힌다.
+앱 문제가 아니며, 받은 사람이 [INSTALL.md의 처음 실행](INSTALL.md#2-처음-실행-보안-경고-넘기기) 단계대로 한 번 허용하면 된다.
+
+이 경고를 아예 없애려면:
+
+1. Apple Developer Program에 가입한다(연 $99).
+2. Developer ID Application 인증서로 앱에 서명한다.
+3. Apple 공증(notarization)을 받고, 결과를 DMG에 붙인다(staple).
+
+인증서와 Apple 계정 정보를 GitHub 저장소의 Secrets에 넣으면, 이 과정을 릴리스 워크플로에 추가해 DMG를 만들 때 자동으로 할 수 있다.
 
 ## 메뉴
 

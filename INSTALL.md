@@ -22,21 +22,42 @@
 2. 열린 창에서 **customresolution** 아이콘을 오른쪽 **Applications** 폴더로 끌어다 놓습니다.
 3. DMG 창을 닫고, Finder 사이드바에서 DMG를 꺼냅니다(⏏).
 
+> DMG 창 안에서 앱을 바로 실행하지 마세요. 반드시 응용 프로그램 폴더로 옮긴 뒤 엽니다.
+> DMG를 꺼내면 앱도 함께 사라지고, 로그인 시 자동 실행도 제대로 되지 않습니다.
+
 ### 2) 처음 실행 (보안 경고 넘기기)
 
-이 앱은 Apple 정식 서명(공증)이 없어서, 처음 열 때 macOS가 실행을 막습니다. 한 번만 허용하면 됩니다.
+처음 열면 아래와 같은 경고 창이 뜨고 실행되지 않습니다.
 
-1. 응용 프로그램 폴더에서 **customresolution**을 더블클릭합니다.
-2. "Apple에서 악성 코드가 없음을 확인할 수 없습니다" 창이 뜨면 **완료**를 누릅니다.
-3. **시스템 설정 > 개인정보 보호 및 보안**으로 가서 아래쪽 보안 항목의
-   "customresolution이(가) 차단되었습니다" 옆 **그래도 열기**를 누릅니다.
-4. 관리자 암호를 입력하고, 다시 뜨는 창에서 **열기**를 누릅니다.
+| macOS 언어 | 창 제목 | 내용 | 버튼 |
+|---|---|---|---|
+| 한국어 | "customresolution"이(가) 열리지 않음 | Apple에서 악성 코드가 없음을 확인할 수 없습니다… | 휴지통으로 이동 / 완료 |
+| 영어 | "customresolution" Not Opened | Apple could not verify "customresolution" is free of malware… | Move to Trash / Done |
 
-"손상되었기 때문에 열 수 없습니다"라는 창이 뜨면, 터미널에서 아래 명령을 실행한 뒤 다시 엽니다.
+앱이 고장 난 것이 아닙니다. 이 앱은 Apple 개발자 계정의 정식 서명과 공증(notarization)을 받지 않았기 때문에,
+인터넷에서 받은 앱을 처음 열 때 macOS가 이렇게 막습니다. 한 번만 허용하면 다음부터는 그냥 열립니다.
+
+**휴지통으로 이동(Move to Trash)은 누르지 마세요.** 앱이 지워집니다.
+
+#### 방법 A. 시스템 설정에서 허용
+
+1. 경고 창에서 **완료**(Done)를 누릅니다.
+2. **시스템 설정 > 개인정보 보호 및 보안**(System Settings > Privacy & Security)으로 갑니다.
+3. 아래쪽 보안 항목의 "customresolution이(가) 차단되었습니다"("customresolution" was blocked…) 옆
+   **그래도 열기**(Open Anyway)를 누릅니다.
+4. 암호(또는 Touch ID)를 입력하고, 다시 뜨는 창에서 **그래도 열기**(Open Anyway) 또는 **열기**(Open)를 누릅니다.
+
+**그래도 열기** 버튼은 앱을 열려고 한 뒤 1시간쯤만 보입니다. 버튼이 없으면 앱을 한 번 더 열어 경고를 띄운 뒤 다시 확인하세요.
+
+#### 방법 B. 터미널로 한 번에
+
+앱을 응용 프로그램 폴더로 옮긴 뒤 실행합니다. 경고를 띄우는 표시(격리 속성)를 지우고 앱을 엽니다.
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/customresolution.app
+xattr -dr com.apple.quarantine /Applications/customresolution.app && open /Applications/customresolution.app
 ```
+
+"손상되었기 때문에 열 수 없습니다"라는 창이 뜰 때도 이 명령으로 해결됩니다.
 
 ### 3) 실행 확인
 
@@ -125,7 +146,7 @@ defaults delete com.example.customresolution 2>/dev/null
 | 메뉴를 누를 수 없을 만큼 화면이 이상하다 | 터미널에서 `killall customresolution`. 앱이 꺼지면 macOS가 원래 화면으로 되돌립니다 |
 | 메뉴 막대 아이콘이 안 보인다 | 노치 뒤에 가려졌을 수 있습니다. 다른 메뉴 막대 앱을 종료해 보세요 |
 | "모드가 준비되지 않았습니다" 오류 | 오류 창의 진단 정보를 개발자에게 보내 주세요 |
-| 실행이 차단된다 | [처음 실행](#2-처음-실행-보안-경고-넘기기) 단계를 따르세요 |
+| "열리지 않음"(Not Opened) / "악성 코드가 없음을 확인할 수 없습니다" 창이 뜨며 실행이 막힌다 | 정상입니다. [처음 실행](#2-처음-실행-보안-경고-넘기기) 단계대로 한 번 허용하세요. **휴지통으로 이동**은 누르지 마세요 |
 
 > 이 앱은 macOS가 공개하지 않은 기능(가상 디스플레이)을 사용합니다.
 > macOS를 업데이트한 뒤 동작이 달라질 수 있습니다.
