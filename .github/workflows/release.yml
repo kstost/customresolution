@@ -1,0 +1,43 @@
+# 버전 태그(예: v0.1.0)를 푸시하면 macOS에서 DMG를 만들어 GitHub Releases에 올린다.
+# 태그는 Resources/Info.plist의 CFBundleShortVersionString 앞에 v를 붙인 것과 같아야 한다.
+name: Release DMG
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest # Apple Silicon(arm64) 러너
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 태그와 앱 버전 확인
+        run: |
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::태그($GITHUB_REF_NAME)와 Info.plist 버전(v$VERSION)이 다릅니다. Info.plist 버전을 먼저 올리세요."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: DMG 만들기
+        run: bash make-dmg.sh
+
+      - name: Releases에 올리기
+        run: |
+          DMG="build/customresolution-$VERSION.dmg"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # 같은 태그의 릴리스가 이미 있으면 DMG만 바꿔 올린다.
+            gh release upload "$GITHUB_REF_NAME" "$DMG" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$DMG" \
+              --title "customresolution $VERSION" --generate-notes
+          fi

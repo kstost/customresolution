@@ -18,7 +18,7 @@
 
 ### 1) 설치
 
-1. `customresolution-0.1.0.dmg`를 더블클릭해 엽니다.
+1. [Releases 페이지](https://github.com/kstost/customresolution/releases/latest)에서 `customresolution-<버전>.dmg`를 내려받아 더블클릭해 엽니다.
 2. 열린 창에서 **customresolution** 아이콘을 오른쪽 **Applications** 폴더로 끌어다 놓습니다.
 3. DMG 창을 닫고, Finder 사이드바에서 DMG를 꺼냅니다(⏏).
 

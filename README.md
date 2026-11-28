@@ -14,6 +14,7 @@
 
 ## 설치
 
+설치용 DMG는 **[Releases](https://github.com/kstost/customresolution/releases/latest)** 에서 받는다.
 자세한 설치·업데이트·제거 방법은 **[INSTALL.md](INSTALL.md)** 를 보세요.
 
 빠른 요약 (소스에서 빌드, Xcode 또는 Command Line Tools 필요):
@@ -27,6 +28,20 @@ bash make-dmg.sh                   # 배포용 build/customresolution-<버전>.d
 배포 시 참고: 임시(ad-hoc) 서명이라 받은 사람은 처음 열 때 보안 경고를 한 번 넘겨야 한다.
 경고 없이 배포하려면 Apple 개발자 계정의 Developer ID 서명과 공증(notarization)이 필요하다.
 Apple Silicon(arm64) 전용 빌드다.
+
+## 배포
+
+버전 태그를 푸시하면 GitHub Actions(`.github/workflows/release.yml`)가 macOS에서 DMG를 만들어 Releases에 올린다.
+
+1. `Resources/Info.plist`의 `CFBundleShortVersionString`을 새 버전으로 바꾸고 커밋·푸시한다.
+2. 같은 버전으로 태그를 만들어 푸시한다.
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+태그와 Info.plist 버전이 다르면(예: 태그 v0.2.0, Info.plist 0.1.0) 올리지 않고 멈춘다.
+같은 태그로 다시 실행하면 그 릴리스의 DMG를 새로 만든 것으로 바꾼다.
 
 ## 메뉴
 
@@ -75,6 +90,7 @@ icon.png                아이콘 원본 그림
 tools/make_icon.py      icon.png → AppIcon.png / AppIcon.icns (python3, Pillow 필요)
 build-app.sh            .app 만들기 (install: /Applications에 설치)
 make-dmg.sh             설치용 DMG 만들기
+.github/workflows/release.yml  버전 태그를 푸시하면 DMG를 만들어 Releases에 올림
 ```
 
 ## 라이선스
