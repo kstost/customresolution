@@ -33,13 +33,15 @@ enum DisplayError: LocalizedError {
 ///
 /// - 가상 화면을 만들 때 메뉴의 해상도를 모두 등록해 두고, 해상도를 바꿀 때는
 ///   외장 모니터 해상도를 바꾸듯 모드만 바꾼다. 화면 구성이 바뀌지 않아 중간 화면이 안 보인다.
-/// - 등록 안 된 해상도(직접 입력)일 때만 가상 화면을 새로 만든다.
+/// - 가상 화면은 처음 바꿀 때 한 번만 만든다. 등록 안 된 해상도가 오면 그때만 새로 만든다.
 /// - 피했던 동작:
 ///   · 켜져 있는 가상 화면의 모드 목록을 다시 쓰기 → 시스템이 멈추고 재부팅된 일이 있었다.
 ///   · HiDPI를 끄고 가상 화면 만들기 → 재부팅, 모드 등록 실패가 있었다.
 ///     그래서 가상 화면은 늘 HiDPI 설정으로 만든다. 등록한 픽셀 크기마다
 ///     1배 모드(예: 1920×1080)와 절반 크기 HiDPI 모드(3840×2160 → 1920×1080 크기)가 함께 생긴다.
-///     보통은 1배 모드를 쓰고, 3840×2160처럼 hiDPI로 지정한 해상도만 HiDPI 모드를 쓴다.
+///     보통은 1배 모드를 쓰고, 메뉴에서 scale 2로 지정한 해상도만 HiDPI 모드를 쓴다.
+///   · 4배 모드(3840×2160 픽셀을 UI 960×540으로) → macOS가 만들지 않았다.
+///     등록한 크기 말고도 모드가 여럿 더 생기지만, 전부 1배 아니면 2배였다.
 ///   · 가상 화면 두 개를 두고 미러링 대상을 옮기기 → 이전 화면을 없앨 때 미러링이 풀렸다.
 @MainActor
 final class DisplayManager {
@@ -92,8 +94,11 @@ final class DisplayManager {
             savedBuiltInMode = CGDisplayCopyDisplayMode(builtIn)
         }
 
-        // 1) 이미 등록된 해상도면 모드만 바꾼다.
-        if let virtual = virtualDisplay, registered.contains(resolution) {
+        // 1) 이미 등록된 픽셀 크기면 모드만 바꾼다.
+        //    픽셀 크기 하나를 등록하면 1배 모드와 HiDPI(UI가 절반 크기) 모드가 함께 생기므로,
+        //    같은 해상도의 1배와 HiDPI를 오갈 때도 가상 화면을 새로 만들 필요가 없다.
+        if let virtual = virtualDisplay,
+           registered.contains(where: { $0.width == resolution.width && $0.height == resolution.height }) {
             let mode = try await waitForMode(on: virtual.displayID, resolution: resolution,
                                              switchingOnly: true)
             try configure { config in
@@ -111,7 +116,9 @@ final class DisplayManager {
             try await waitUntilGone(oldID)
         }
 
-        var modes = presets.filter(\.isWithinLimits)
+        // 메뉴 항목은 UI 크기 허용 범위로 거르지 않고 다 등록한다.
+        // (UI 960×540처럼 범위 밖인 HiDPI 항목도 픽셀 크기는 등록해 둬야 모드만 바꿔서 전환할 수 있다.)
+        var modes = presets
         if !modes.contains(resolution) { modes.append(resolution) }
 
         do {
@@ -252,7 +259,7 @@ final class DisplayManager {
             "\($0.width)×\($0.height) [\($0.pixelWidth)×\($0.pixelHeight)px]"
         } ?? "없음"
         return """
-            요청: \(resolution.label) (\(resolution.hiDPI ? "HiDPI" : "1배"))
+            요청: \(resolution.label) (\(resolution.scale)배, UI \(resolution.pointWidth)×\(resolution.pointHeight))
             방식: \(switchingOnly ? "기존 가상 화면에서 모드 전환" : "가상 화면 새로 만들기")
             가상 화면: 온라인 \(online), 미러링 \(mirrorText)
             가상 화면 현재 모드: \(currentMode)

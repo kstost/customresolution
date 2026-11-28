@@ -1,26 +1,29 @@
 import Foundation
 
 /// 화면 해상도. width/height는 실제 픽셀 수(스크린숏 크기)다.
-/// hiDPI면 화면에 보이는 크기(UI 크기)는 가로세로 절반이다.
-/// 예: 3840×2160 HiDPI → 4K로 선명하게 그리지만 UI는 1920×1080 크기로 보인다.
+/// scale은 포인트 하나를 가로세로 몇 픽셀로 그리는지다. 화면에 보이는 크기(UI 크기)는 픽셀 수 ÷ scale.
+/// 예: 1920×1080 scale 2 → 녹화는 1920×1080, UI는 960×540 크기로 보인다.
 struct Resolution: Hashable, Sendable {
     let width: Int
     let height: Int
-    let hiDPI: Bool
+    let scale: Int
 
-    init(width: Int, height: Int, hiDPI: Bool = false) {
+    init(width: Int, height: Int, scale: Int = 1) {
         self.width = width
         self.height = height
-        self.hiDPI = hiDPI
+        self.scale = scale
     }
 
-    // UI 크기 기준 1024×576 ~ 1920×1080. 세로는 다른 비율(예: 1920×1200)도 들어가도록 조금 넉넉히.
+    /// 1배보다 촘촘하게 그리는지 (macOS가 공식 지원하는 건 2배까지)
+    var hiDPI: Bool { scale > 1 }
+
+    // "지금과 같은 크기" 항목을 메뉴에 넣을지 정할 때 쓰는 UI 크기 범위.
     static let widthLimits = 1024...1920
     static let heightLimits = 576...1200
 
     /// 화면에 보이는 크기(포인트). UI 크기를 결정한다.
-    var pointWidth: Int { hiDPI ? width / 2 : width }
-    var pointHeight: Int { hiDPI ? height / 2 : height }
+    var pointWidth: Int { width / scale }
+    var pointHeight: Int { height / scale }
 
     var label: String { "\(width)×\(height)" }
 

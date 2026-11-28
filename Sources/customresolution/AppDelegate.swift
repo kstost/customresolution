@@ -8,14 +8,22 @@ private struct Preset {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    /// 메뉴에 보여 줄 16:9 해상도 (실제 픽셀 수). 3840×2160만 예외로 HiDPI다.
+    /// 메뉴에 보여 줄 16:9 해상도 (실제 픽셀 수). scale 2인 항목은 HiDPI다.
+    /// HiDPI 항목은 같은 UI 크기의 1배 해상도와 화면에서 보이는 크기가 같고, 더 선명하게 녹화된다.
+    /// - 1920×1080 HiDPI: 녹화는 1920×1080 그대로, 화면에서는 Full HD의 2배 크기(UI 960×540).
+    /// - 2560×1440 HiDPI: 녹화할 때 1920×1080으로 줄이면 UI 1280×720 크기의 Full HD 영상이 된다.
+    /// - 4K 녹화에 UI 960×540은 포인트 하나를 4배로 그려야 하는데, macOS는 1배·2배 모드만 만든다(맥에서 확인함).
     private static let presets: [Preset] = [
         Preset(resolution: Resolution(width: 1024, height: 576), note: nil),
         Preset(resolution: Resolution(width: 1280, height: 720), note: "HD"),
         Preset(resolution: Resolution(width: 1440, height: 810), note: nil),
         Preset(resolution: Resolution(width: 1600, height: 900), note: nil),
         Preset(resolution: Resolution(width: 1920, height: 1080), note: "Full HD"),
-        Preset(resolution: Resolution(width: 3840, height: 2160, hiDPI: true),
+        Preset(resolution: Resolution(width: 1920, height: 1080, scale: 2),
+               note: "Full HD · HiDPI, UI는 960×540 크기"),
+        Preset(resolution: Resolution(width: 2560, height: 1440, scale: 2),
+               note: "QHD · HiDPI, UI는 1280×720 크기"),
+        Preset(resolution: Resolution(width: 3840, height: 2160, scale: 2),
                note: "4K · HiDPI, UI는 1920×1080 크기"),
     ]
 
@@ -65,8 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(disabledItem("16:9 해상도"))
-        let presets = presetsForMenu()
-        for preset in presets {
+        for preset in presetsForMenu() {
             var title = preset.resolution.label
             if let note = preset.note { title += "  (\(note))" }
             let item = actionItem(title, #selector(selectResolution(_:)))
@@ -75,14 +82,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = display.current == preset.resolution ? .on : .off
             menu.addItem(item)
         }
-
-        let custom = actionItem("직접 입력…", #selector(promptCustomResolution(_:)))
-        custom.indentationLevel = 1
-        if let current = display.current, !presets.contains(where: { $0.resolution == current }) {
-            custom.title = "직접 입력…  (지금 \(current.label))"
-            custom.state = .on
-        }
-        menu.addItem(custom)
 
         menu.addItem(.separator())
         let restore = actionItem("기본 화면으로 되돌리기", #selector(restoreDefault(_:)))
@@ -100,6 +99,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                               keyEquivalent: "q")
         quit.target = NSApp
         menu.addItem(quit)
+
+        menu.addItem(.separator())
+        let channel = actionItem("코드깎는노인 유튜브채널", #selector(openYouTubeChannel(_:)))
+        channel.isEnabled = true
+        menu.addItem(channel)
     }
 
     private func statusLine() -> String {
@@ -107,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let current = display.current else { return "현재: 기본 화면" }
         let base = "현재: \(current.label) · \(current.aspectName)"
         guard current.hiDPI else { return base }
-        return base + " · HiDPI (UI \(current.pointWidth)×\(current.pointHeight) 크기)"
+        return base + " · \(current.scale)배 (UI \(current.pointWidth)×\(current.pointHeight) 크기)"
     }
 
     /// 고정 목록에 "지금 화면과 같은 폭"의 16:9 해상도를 더한다 (허용 범위 안일 때만).
@@ -122,7 +126,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 list.append(Preset(resolution: sameWidth, note: "지금과 같은 크기"))
             }
         }
-        return list.sorted { $0.resolution.width < $1.resolution.width }
+        return list.sorted {
+            ($0.resolution.width, $0.resolution.scale) < ($1.resolution.width, $1.resolution.scale)
+        }
     }
 
     private func disabledItem(_ title: String) -> NSMenuItem {
@@ -145,13 +151,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         change(to: resolution)
     }
 
-    @objc private func promptCustomResolution(_ sender: NSMenuItem) {
-        guard let resolution = askForCustomResolution() else { return }
-        change(to: resolution)
-    }
-
     @objc private func restoreDefault(_ sender: NSMenuItem) {
         display.restore()
+    }
+
+    @objc private func openYouTubeChannel(_ sender: NSMenuItem) {
+        guard let url = URL(string: "https://www.youtube.com/@CodingArtisan") else { return }
+        NSWorkspace.shared.open(url)
     }
 
     /// 로그인 항목(시스템 설정 > 일반 > 로그인 항목)에 이 앱을 넣거나 뺀다.
@@ -181,6 +187,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !isBusy, display.current != resolution else { return }
 
         isBusy = true
+        // 메뉴의 해상도를 미리 다 등록해 두면 메뉴끼리 옮겨 다닐 때 모드만 바뀐다.
+        // (가상 화면에는 픽셀 크기로 등록되고, 같은 크기의 1배·2배 모드가 함께 생긴다.)
         let menuResolutions = presetsForMenu().map(\.resolution)
 
         Task {
@@ -191,66 +199,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.showMessage("해상도를 바꾸지 못했습니다", info: error.localizedDescription)
             }
         }
-    }
-
-    private func askForCustomResolution() -> Resolution? {
-        let widthLimits = Resolution.widthLimits
-        let heightLimits = Resolution.heightLimits
-
-        let alert = NSAlert()
-        alert.messageText = "해상도 직접 입력"
-        alert.informativeText = """
-            가로와 세로를 입력하세요. 세로를 비우면 16:9에 맞춰 계산합니다.
-            가로 \(widthLimits.lowerBound)~\(widthLimits.upperBound), \
-            세로 \(heightLimits.lowerBound)~\(heightLimits.upperBound)
-            """
-
-        let widthField = NSTextField(frame: NSRect(x: 0, y: 0, width: 90, height: 24))
-        widthField.placeholderString = "1920"
-        let times = NSTextField(labelWithString: "×")
-        times.frame = NSRect(x: 98, y: 3, width: 16, height: 18)
-        let heightField = NSTextField(frame: NSRect(x: 120, y: 0, width: 90, height: 24))
-        heightField.placeholderString = "자동"
-        if let current = display.current, !current.hiDPI {
-            widthField.stringValue = String(current.width)
-        }
-
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 210, height: 24))
-        container.addSubview(widthField)
-        container.addSubview(times)
-        container.addSubview(heightField)
-        alert.accessoryView = container
-        alert.addButton(withTitle: "적용")
-        alert.addButton(withTitle: "취소")
-        alert.window.initialFirstResponder = widthField
-
-        bringToFront()
-        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-
-        let widthText = widthField.stringValue.trimmingCharacters(in: .whitespaces)
-        let heightText = heightField.stringValue.trimmingCharacters(in: .whitespaces)
-        guard let width = Int(widthText) else {
-            showMessage("가로 값을 숫자로 입력하세요", info: nil)
-            return nil
-        }
-
-        let resolution: Resolution
-        if heightText.isEmpty {
-            resolution = .widescreen(width: width)
-        } else if let height = Int(heightText) {
-            resolution = Resolution(width: width, height: height)
-        } else {
-            showMessage("세로 값을 숫자로 입력하세요", info: nil)
-            return nil
-        }
-
-        guard resolution.isWithinLimits else {
-            showMessage("지원 범위를 벗어났습니다",
-                        info: "가로 \(widthLimits.lowerBound)~\(widthLimits.upperBound), "
-                            + "세로 \(heightLimits.lowerBound)~\(heightLimits.upperBound) 사이로 입력하세요.")
-            return nil
-        }
-        return resolution
     }
 
     // MARK: - 공통
